@@ -54,7 +54,8 @@ use entertainment ;
 
 CREATE TABLE movies(
   id int PRIMARY KEY,
-  title text, year int,
+  title text, 
+  year int,
   rating text,
   director text
 );
