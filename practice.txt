@@ -68,3 +68,11 @@ AND HEADER = TRUE;
 
 --q8 Write a cql query to count the number of rows in the movies table
 select count(*) from movies;
+
+--q9 Create an index for the rating column in the movies table
+CREATE INDEX rating_idx on movies (rating) ;
+
+--q10 Write a CQL query to count the number of movies that are rated ‘G’
+SELECT count(*)
+FROM movies
+WHERE rating = 'G';
