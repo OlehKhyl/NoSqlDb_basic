@@ -1,0 +1,69 @@
+--First create a mongodb connection
+
+mongosh -u root -p xXPvaE7pCzsyUlYKgw33N80n --authenticationDatabase admin --host mongo
+
+--Download a file with data
+--Open new terminal
+wget https://cf-courses-data.s3.us.cloud-object-storage.appdomain.cloud/IBMSkillsNetwork-DB0151EN-edX/labs/FinalProject/movies.json
+
+--q1 Import data into mongo from file into database entertainment and collection movies 
+mongoimport -u root -p xXPvaE7pCzsyUlYKgw33N80n --authenticationDatabase admin -d entertainment -c movies movies.json
+
+--Back to mongoshell
+--q2 Find year in which most movies released
+--So, we will aggregate count of rows by year, then sort results by count in descending order and limit by 1 result
+db.movies.aggregate([
+  {$group:   
+    {_id: "$year", "count":{$sum:1}}
+  },{
+    $sort:{"count":-1}
+  },{
+    $limit:1}
+  ])
+
+--q3 Find count of movies that released after year 1999
+--We will count documents with filter by year greater then 1999
+db.movies.countDocuments({year:{$gt:1999}})
+
+--q4 Find average Votes given to movies released in 2007
+--Filter by year and aggregate average votes by year
+db.movies.aggregate([
+  {
+    $match:{year:2007}
+  },{
+  $group:
+    {_id:"$year",
+      "avgvotes":{$avg:"$Votes"}
+    }
+  }])
+
+--q5 Export fields _id,title,year,rating,Director from mongo into CSV file partial_data.csv
+--Open new terminal
+mongoexport -u root -p xXPvaE7pCzsyUlYKgw33N80n --authenticationDatabase admin -d entertainment -c movies -f "_id,title,year,rating,Director" --type=csv -o partial_data.csv --host mongo
+
+--Connect the Cassandra server
+cqlsh 172.21.231.50 9042 --username olegkhyll --password MTkxNjctb2xlZ2to
+
+--q6 Create entertainment keyspace
+--We will use simple replication strategy and 1 replication as we use simple server and data
+CREATE KEYSPACE entertainment WITH replication = {'class': 'SimpleStrategy', 'replication_factor': 1} ;
+
+--q7 Import Data from partial_data.csv into Cassandra table
+--First create a table
+use entertainment ;
+
+CREATE TABLE movies(
+  id int PRIMARY KEY,
+  title text, year int,
+  rating text,
+  director text
+);
+
+--import data using COPY
+COPY movies(id, title , year , rating , director ) 
+FROM 'partial_data.csv'
+WITH DELIMITER = ',' 
+AND HEADER = TRUE;
+
+--q8 Write a cql query to count the number of rows in the movies table
+select count(*) from movies;
